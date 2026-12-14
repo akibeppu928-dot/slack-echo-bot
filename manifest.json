@@ -4,7 +4,7 @@
   "oauth_config": { "scopes": { "bot": ["app_mentions:read", "chat:write"] } },
   "settings": {
     "event_subscriptions": {
-      "request_url": "https://YOUR-APP.vercel.app/api/slack/events",
+      "request_url": "https://slack-echo-bot-eight.vercel.app/api/slack/events",
       "bot_events": ["app_mention"]
     },
     "org_deploy_enabled": false,

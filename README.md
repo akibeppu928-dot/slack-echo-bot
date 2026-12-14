@@ -20,7 +20,7 @@ Botをメンションすると、同じ文章をスレッドに返します(SKIL
 `SLACK_BOT_TOKEN` と `SLACK_SIGNING_SECRET`。値はVercelに登録し、リポジトリには入れません。
 
 ## 設定手順
-1. https://api.slack.com/apps で「From a manifest」を選び、`manifest.json` を貼る(URLは公開先に置き換える)
+1. https://api.slack.com/apps で「From a manifest」を選び、`manifest.json` を貼る(自分で作る場合は、URLを公開先に置き換える)
 2. ワークスペースにインストールする
 3. Bot User OAuth Token と Signing Secret を Vercel に登録して、公開し直す
 4. Event Subscriptions で URL が Verified になることを確認する
