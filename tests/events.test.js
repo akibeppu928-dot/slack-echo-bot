@@ -64,3 +64,78 @@ test('メンションされたら、同じ文章をスレッドに返す', async
   server.closeAllConnections();
   server.close();
 });
+
+// --- ここから追加: bot_id・再送・二重の確認 ---
+async function startBot() {
+  const { createServer } = await import('node:http');
+  const calls = [];
+  const server = createServer((req, res) => {
+    let body = '';
+    req.on('data', (c) => (body += c));
+    req.on('end', () => {
+      calls.push({ path: req.url, body: Object.fromEntries(new URLSearchParams(body)) });
+      res.setHeader('content-type', 'application/json');
+      res.end(JSON.stringify({ ok: true, bot_id: 'B1', user_id: 'U0BOT', team_id: 'T1' }));
+    });
+  });
+  await new Promise((r) => server.listen(0, r));
+  const { createBot } = await import('../lib/app.js');
+  const { createHandler } = await import('@vercel/slack-bolt');
+  const { app, receiver } = createBot(process.env, { slackApiUrl: `http://localhost:${server.address().port}/api/` });
+  const handler = createHandler(app, receiver);
+  const posts = () => calls.filter((c) => c.path.endsWith('chat.postMessage'));
+  const stop = () => { server.closeAllConnections(); server.close(); };
+  return { handler, posts, stop };
+}
+
+function mention(eventId, extra = {}) {
+  return {
+    type: 'event_callback', team_id: 'T1', api_app_id: 'A1', event_id: eventId, event_time: 1,
+    event: { type: 'app_mention', user: 'U1', channel: 'C1', ts: '111.222', text: '<@U0BOT> こんにちは', ...extra },
+  };
+}
+
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+test('他のBotからのメンションには返信しない', async () => {
+  const { handler, posts, stop } = await startBot();
+  try {
+    const res = await handler(request(mention('Ev10', { bot_id: 'B999' }), 'test-signing-secret'));
+    assert.equal(res.status, 200);
+    await wait(300);
+    assert.equal(posts().length, 0);
+  } finally {
+    stop();
+  }
+});
+
+test('同じイベントIDが再送されても、返信は1回だけ', async () => {
+  const { handler, posts, stop } = await startBot();
+  try {
+    await handler(request(mention('Ev20'), 'test-signing-secret'));
+    for (let i = 0; i < 50 && posts().length < 1; i++) await wait(20);
+    await handler(request(mention('Ev20'), 'test-signing-secret'));
+    await wait(300);
+    assert.equal(posts().length, 1);
+  } finally {
+    stop();
+  }
+});
+
+test('再送ヘッダー(x-slack-retry-num)つきのイベントには返信しない', async () => {
+  const { handler, posts, stop } = await startBot();
+  try {
+    const req = request(mention('Ev30'), 'test-signing-secret');
+    const retry = new Request(req.url, {
+      method: 'POST',
+      headers: { ...Object.fromEntries(req.headers), 'x-slack-retry-num': '1', 'x-slack-retry-reason': 'http_timeout' },
+      body: await req.text(),
+    });
+    const res = await handler(retry);
+    assert.equal(res.status, 200);
+    await wait(300);
+    assert.equal(posts().length, 0);
+  } finally {
+    stop();
+  }
+});
