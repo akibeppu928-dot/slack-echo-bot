@@ -2,6 +2,10 @@
 
 Botをメンションすると、同じ文章をスレッドに返します(SKILL BOOST 実案件チャレンジ初級 No.04)。
 
+![Slackで動いている画面。@echo-bot にメンションすると、同じ文章が返ってくる](docs/demo.png)
+
+自分用のSlackワークスペースで動かしたときの画面です(2026-12-17撮影)。
+
 ## 構成
 - Slack Bolt for JavaScript + @vercel/slack-bolt
 - Vercel の関数 `api/slack/events.js` で Slack のイベントを受けます
