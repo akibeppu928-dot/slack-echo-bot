@@ -32,3 +32,5 @@ Botをメンションすると、同じ文章をスレッドに返します(SKIL
 
 ## テスト
 `npm test`
+
+GitHub に push するたびに、GitHub Actions(`.github/workflows/test.yml`)が同じテストを自動で実行します。
